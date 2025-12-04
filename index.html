@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Manhattan Directions Practice</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; }
+  .app { display: flex; height: 100vh; }
+  #map { flex: 1; }
+
+  .sidebar {
+    width: 330px;
+    background: #fafafa;
+    padding: 16px;
+    border-right: 1px solid #ccc;
+    overflow-y: auto;
+  }
+
+  select, textarea, button {
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  textarea { height: 120px; resize: vertical; }
+
+  .expr-box {
+    background: #fff;
+    border: 1px solid #ddd;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  .expr-box ul { padding-left: 18px; }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <h2>Manhattan Directions Practice</h2>
+    <p><b>Starting point:</b> Times Square (FIXED)</p>
+
+    <label><b>Select a destination:</b></label>
+    <select id="destinationSelect">
+      <option value="">— choose —</option>
+      <option value="40.7484,-73.9857">Empire State Building</option>
+      <option value="40.7587,-73.9787">Rockefeller Center</option>
+      <option value="40.7614,-73.9776">MoMA</option>
+      <option value="40.7527,-73.9772">Grand Central Terminal</option>
+      <option value="40.7064,-74.0134">9/11 Memorial</option>
+      <option value="40.7061,-74.0087">Wall Street</option>
+      <option value="40.7033,-74.0170">Battery Park Ferry</option>
+      <option value="40.7308,-73.9973">Washington Square Park</option>
+      <option value="40.7420,-74.0048">High Line Entrance</option>
+    </select>
+
+    <button id="randomBtn">🎲 Random Destination</button>
+
+    <label><b>Students’ directions:</b></label>
+    <textarea placeholder="Example: Walk south on Broadway…"></textarea>
+
+    <h3>Useful expressions (A1–A2)</h3>
+    <div class="expr-box">
+      <b>Asking for directions</b>
+      <ul>
+        <li>Excuse me, where is …?</li>
+        <li>How do I get to …?</li>
+        <li>Is it far?</li>
+        <li>Can you show me the way?</li>
+      </ul>
+      <b>Giving directions</b>
+      <ul>
+        <li>Go straight ahead.</li>
+        <li>Turn left / right.</li>
+        <li>Go along this street.</li>
+        <li>Go past the …</li>
+        <li>It’s on your left / right.</li>
+        <li>Cross the street.</li>
+        <li>You’ll see it on the corner.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  // Manhattan boundaries
+  const manhattanBounds = L.latLngBounds(
+    [40.68, -74.05],
+    [40.82, -73.90]
+  );
+
+  // ESRI WORLD STREET MAP (Google-like)
+  const map = L.map("map", {
+    maxBounds: manhattanBounds,
+    maxBoundsViscosity: 0.8,
+    minZoom: 12.5,
+  }).setView([40.7580, -73.9855], 14);
+
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    {
+      maxZoom: 20,
+      attribution: "Tiles © Esri — Source: Esri, DeLorme, NAVTEQ, USGS, etc."
+    }
+  ).addTo(map);
+
+  // FIXED START POINT
+  const startPoint = [40.7580, -73.9855];
+  const startMarker = L.marker(startPoint)
+    .addTo(map)
+    .bindPopup("Start: Times Square")
+    .openPopup();
+
+  let destMarker = null;
+  let routeLine = null;
+
+  function chooseDestination() {
+    const val = document.getElementById("destinationSelect").value;
+    if (!val) return;
+
+    const [lat, lng] = val.split(",").map(Number);
+    const dest = [lat, lng];
+
+    if (destMarker) map.removeLayer(destMarker);
+    if (routeLine) map.removeLayer(routeLine);
+
+    destMarker = L.marker(dest).addTo(map).bindPopup("Destination").openPopup();
+
+    routeLine = L.polyline([startPoint, dest], {
+      color: "red",
+      weight: 4,
+      dashArray: "6 6"
+    }).addTo(map);
+
+    map.fitBounds([startPoint, dest], { padding: [40, 40] });
+  }
+
+  document.getElementById("destinationSelect")
+    .addEventListener("change", chooseDestination);
+
+  // RANDOM DESTINATION
+  document.getElementById("randomBtn").addEventListener("click", () => {
+    const select = document.getElementById("destinationSelect");
+    const total = select.options.length - 1;
+    const randomIndex = Math.floor(Math.random() * total) + 1;
+    select.selectedIndex = randomIndex;
+    chooseDestination();
+  });
+</script>
+
+</body>
+</html>
